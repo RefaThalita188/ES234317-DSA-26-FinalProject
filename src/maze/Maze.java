@@ -47,6 +47,7 @@ public final class Maze {
         return p.row() >= 0 && p.row() < height() && p.col() >= 0 && p.col() < width()
                 && rows.get(p.row()).charAt(p.col()) != '#';
     }
+    
 
     /** Legal destinations one move from an open cell. */
     public List<Cell> neighbours(Cell p) {

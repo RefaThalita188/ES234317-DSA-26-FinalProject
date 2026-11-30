@@ -51,5 +51,6 @@ public final class GameState {
         return true;
     }
 
+
     public List<Cell> route() { return finder.path(maze, player, maze.exit()); }
 }
