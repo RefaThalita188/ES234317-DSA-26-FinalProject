@@ -132,7 +132,7 @@ public final class MazeApp extends JPanel {
         JPanel bottomPanel = new JPanel(new BorderLayout(8, 8));
         bottomPanel.setOpaque(false);
 
-        JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 4));
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.CENTER, 5, 4));
         bar.setOpaque(false);
         direction(bar, "▲ Up", "UP", -1, 0, Color.WHITE);
         direction(bar, "▼ Down", "DOWN", 1, 0, Color.WHITE);
@@ -146,6 +146,16 @@ public final class MazeApp extends JPanel {
         JButton reset = createStyledButton("↻ Restart", BADGE_RED, Color.WHITE);
         reset.addActionListener(e -> restartCurrentLevel());
         bar.add(reset);
+
+        JButton nextLvlBtn = createStyledButton("⏭ Next Level", new Color(56, 161, 105), Color.WHITE);
+        nextLvlBtn.addActionListener(e -> {
+            if (currentLevelIndex < LEVELS.length - 1) {
+                loadLevel(currentLevelIndex + 1);
+            } else {
+                loadLevel(0);
+            }
+        });
+        bar.add(nextLvlBtn);
 
         characterPicker.setFont(new Font("SansSerif", Font.BOLD, 12));
         characterPicker.setBackground(Color.WHITE);
@@ -264,7 +274,8 @@ public final class MazeApp extends JPanel {
 
     private void loadLevel(int levelIndex) {
         this.currentLevelIndex = levelIndex;
-        this.game = new GameState(LEVELS[levelIndex], new BfsFinder());
+        Maze nextMaze = LEVELS[levelIndex];
+        this.game = new GameState(nextMaze, (m, s, g) -> findShortestPath(m, s, g));
         this.optimalOpeningMoves = computeOptimalMoves(this.game);
         this.hint = null;
         this.mamaCell = null;
@@ -443,7 +454,7 @@ public final class MazeApp extends JPanel {
         Action action = new AbstractAction(label) {
             public void actionPerformed(ActionEvent event) {
                 if (game.won()) {
-                    draw("Yeay! " + selectedCharacter.displayName + " sudah piknik! Klik Restart untuk mengulang.");
+                    draw("Yeay! " + selectedCharacter.displayName + " sudah piknik! Klik Next Level atau Restart.");
                     return;
                 }
                 if (caughtByMama) {
@@ -499,7 +510,7 @@ public final class MazeApp extends JPanel {
         JDialog dialog = new JDialog(owner, "Ketangkap Mama Misae!", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setResizable(false);
 
-        JPanel card = new JPanel(new BorderLayout(12, 12)) {
+        JPanel card = new JPanel(new BorderLayout(12, 16)) {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -514,14 +525,14 @@ public final class MazeApp extends JPanel {
                 g2.dispose();
             }
         };
-        card.setBorder(new EmptyBorder(18, 22, 18, 22));
+        card.setBorder(new EmptyBorder(20, 24, 22, 24));
 
         JLabel title = new JLabel("💢 KETANGKAP MAMA! 💢", SwingConstants.CENTER);
         title.setFont(new Font("SansSerif", Font.BOLD | Font.ITALIC, 22));
         title.setForeground(BADGE_RED);
         card.add(title, BorderLayout.NORTH);
 
-        JPanel centerBox = new JPanel(new BorderLayout(14, 6));
+        JPanel centerBox = new JPanel(new BorderLayout(16, 6));
         centerBox.setOpaque(false);
 
         JPanel mamaPreview = new JPanel() {
@@ -536,11 +547,11 @@ public final class MazeApp extends JPanel {
                 g2.dispose();
             }
         };
-        mamaPreview.setPreferredSize(new Dimension(76, 76));
+        mamaPreview.setPreferredSize(new Dimension(78, 78));
         mamaPreview.setOpaque(false);
 
         String msg = String.format(
-                "<html><div style='width:245px;'>"
+                "<html><div style='width:275px; line-height:1.35;'>"
                 + "<b style='color:#b91c1c; font-size:13px;'>\"SHINNOSUKE!! Mau kabur ke mana kamu?!\"</b><br><br>"
                 + "<span style='color:#334155;'>Mama berhasil menyusul <b>%s</b> sebelum sampai tikar piknik! "
                 + "Ayo lari lebih cepat dan jangan sampai tersudut di jalan buntu!</span>"
@@ -554,8 +565,9 @@ public final class MazeApp extends JPanel {
         centerBox.add(speech, BorderLayout.CENTER);
         card.add(centerBox, BorderLayout.CENTER);
 
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 10));
         btnRow.setOpaque(false);
+        btnRow.setPreferredSize(new Dimension(420, 52));
         JButton retryBtn = createStyledButton("↻ Coba Lagi Level " + (currentLevelIndex + 1), BADGE_RED, Color.WHITE);
         retryBtn.addActionListener(e -> {
             dialog.dispose();
@@ -565,7 +577,7 @@ public final class MazeApp extends JPanel {
         card.add(btnRow, BorderLayout.SOUTH);
 
         dialog.setContentPane(card);
-        dialog.pack();
+        dialog.setSize(460, 330);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }
@@ -580,7 +592,7 @@ public final class MazeApp extends JPanel {
         JDialog dialog = new JDialog(owner, dialogTitle, Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setResizable(false);
 
-        JPanel card = new JPanel(new BorderLayout(12, 12)) {
+        JPanel card = new JPanel(new BorderLayout(12, 16)) {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -598,7 +610,7 @@ public final class MazeApp extends JPanel {
                 g2.dispose();
             }
         };
-        card.setBorder(new EmptyBorder(18, 22, 18, 22));
+        card.setBorder(new EmptyBorder(20, 24, 22, 24));
 
         String bannerText = hasNextLevel
                 ? "🎉 HOREEE! LEVEL " + (currentLevelIndex + 1) + " CLEAR~ 🎉"
@@ -609,7 +621,7 @@ public final class MazeApp extends JPanel {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                Font f = new Font("SansSerif", Font.BOLD | Font.ITALIC, 21);
+                Font f = new Font("SansSerif", Font.BOLD | Font.ITALIC, 20);
                 g2.setFont(f);
                 FontMetrics fm = g2.getFontMetrics();
                 int x = (getWidth() - fm.stringWidth(getText())) / 2;
@@ -626,10 +638,10 @@ public final class MazeApp extends JPanel {
                 g2.dispose();
             }
         };
-        comicHeader.setPreferredSize(new Dimension(365, 36));
+        comicHeader.setPreferredSize(new Dimension(400, 38));
         card.add(comicHeader, BorderLayout.NORTH);
 
-        JPanel centerBox = new JPanel(new BorderLayout(14, 6));
+        JPanel centerBox = new JPanel(new BorderLayout(16, 6));
         centerBox.setOpaque(false);
 
         JPanel avatarPreview = new JPanel() {
@@ -647,7 +659,7 @@ public final class MazeApp extends JPanel {
                 g2.dispose();
             }
         };
-        avatarPreview.setPreferredSize(new Dimension(78, 78));
+        avatarPreview.setPreferredSize(new Dimension(80, 80));
         avatarPreview.setOpaque(false);
 
         int moves = game.moves();
@@ -661,7 +673,7 @@ public final class MazeApp extends JPanel {
         }
 
         String quote = String.format(
-                "<html><div style='width:260px;'>"
+                "<html><div style='width:285px; line-height:1.35;'>"
                 + "<b style='color:#d93829; font-size:13px;'>\"Yey! %s berhasil sampai tikar piknik!\"</b><br><br>"
                 + "<span style='color:#1e293b;'>Total langkah: <b>%d langkah</b></span><br>"
                 + "<span style='color:#475569; font-style:italic;'>%s</span>"
@@ -675,8 +687,9 @@ public final class MazeApp extends JPanel {
         centerBox.add(speechLabel, BorderLayout.CENTER);
         card.add(centerBox, BorderLayout.CENTER);
 
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 10));
         btnRow.setOpaque(false);
+        btnRow.setPreferredSize(new Dimension(440, 52));
 
         if (hasNextLevel) {
             JButton nextBtn = createStyledButton("Next Level (Lv." + (currentLevelIndex + 2) + ") ➡️", new Color(56, 161, 105), Color.WHITE);
@@ -701,8 +714,10 @@ public final class MazeApp extends JPanel {
         });
         btnRow.add(replayBtn);
 
+        card.add(btnRow, BorderLayout.SOUTH);
+
         dialog.setContentPane(card);
-        dialog.pack();
+        dialog.setSize(480, 350);
         dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }
@@ -712,11 +727,12 @@ public final class MazeApp extends JPanel {
         btn.setFont(new Font("SansSerif", Font.BOLD, 12));
         btn.setBackground(bg);
         btn.setForeground(fg);
+        btn.setOpaque(true);
         btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(180, 150, 90), 1, true),
-                new EmptyBorder(6, 10, 6, 10)
+                new EmptyBorder(8, 14, 8, 14)
         ));
         return btn;
     }
